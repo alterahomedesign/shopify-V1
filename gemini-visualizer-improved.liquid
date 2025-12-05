@@ -1,0 +1,565 @@
+<!-- Gemini Virtual Try-On — Redesigned to Match Theme -->
+<style>
+  #gemini-visualizer-app {
+    font-family: var(--font-body-family);
+    text-align: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  #gemini-visualizer-app h2 {
+    font-family: var(--font-heading-family);
+    font-style: var(--font-heading-style);
+    font-weight: var(--font-heading-weight);
+    font-size: var(--font-h2-size);
+    letter-spacing: var(--font-heading-letter-spacing);
+    text-transform: var(--font-heading-transform);
+    color: rgb(var(--color-foreground));
+    line-height: calc(1 + 0.3125 / max(1, var(--font-heading-scale)));
+    margin-bottom: 2.4rem;
+  }
+
+  /* Button wrapper with theme gap */
+  .btn-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.6rem;
+    margin-bottom: 2.4rem;
+  }
+
+  @media (max-width: 767.98px) {
+    .btn-wrap {
+      gap: 1.2rem;
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+    #gemini-visualizer-app h2 {
+      font-size: calc(var(--font-heading-mobile-scale) * var(--font-h2-size));
+      margin-bottom: 1.6rem;
+    }
+  }
+
+  /* Theme-styled buttons */
+  .tryon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    white-space: nowrap;
+    background: rgb(var(--color-button));
+    color: rgb(var(--color-button-text));
+    border: var(--buttons-border-width) solid rgb(var(--color-button));
+    border-radius: var(--buttons-radius, 0);
+    padding: 0 var(--buttons-padding, 4rem);
+    height: var(--buttons-height);
+    font-family: var(--font-button-family);
+    font-weight: var(--font-button-weight);
+    font-size: var(--font-body-size);
+    letter-spacing: var(--buttons-letter-spacing, 0);
+    text-transform: var(--buttons-transform, capitalize);
+    transition: 0.3s all;
+    min-width: 220px;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  /* Theme button hover effect */
+  .tryon-btn::after,
+  .tryon-btn::before {
+    content: "";
+    z-index: -1;
+    transition: transform 0.3s cubic-bezier(0.75, 0, 0.125, 1);
+    position: absolute;
+    top: -5px;
+    bottom: -5px;
+    left: -5px;
+    right: -5px;
+    transform: translateX(-100%);
+    font-size: 0;
+  }
+
+  .tryon-btn::after {
+    background-color: rgb(var(--color-button-hover-background));
+  }
+
+  .tryon-btn::before {
+    background-color: var(--color-button-before, rgb(var(--color-button-hover-background)));
+  }
+
+  .tryon-btn:hover {
+    color: rgb(var(--color-button-hover-text));
+    border-color: rgb(var(--color-button-hover-background));
+    background-color: rgb(var(--color-button-hover-background));
+  }
+
+  .tryon-btn:hover::after,
+  .tryon-btn:hover::before {
+    transform: translate(0);
+  }
+
+  .tryon-btn:hover::after {
+    transition-delay: 0.175s;
+  }
+
+  .tryon-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .tryon-btn:focus-visible {
+    outline: 0.2rem solid rgb(var(--color-keyboard-focus));
+    outline-offset: 0.3rem;
+  }
+
+  @media (max-width: 767.98px) {
+    .tryon-btn {
+      width: 100%;
+      padding: 0 2.8rem;
+    }
+  }
+
+  /* Loading status message */
+  #loading-status {
+    display: none;
+    margin: 1.6rem auto 2.4rem;
+    padding: 1.6rem 2.4rem;
+    background: rgb(var(--color-button));
+    color: rgb(var(--color-button-text));
+    border-radius: var(--buttons-radius, 0);
+    font-family: var(--font-body-family);
+    font-size: var(--font-body-size);
+    font-weight: 500;
+    max-width: 400px;
+    text-align: center;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  @media (max-width: 767.98px) {
+    #loading-status {
+      margin-left: 1.5rem;
+      margin-right: 1.5rem;
+    }
+  }
+
+  /* Error styling matching theme alerts */
+  #tryon-error {
+    display: none;
+    margin-top: 1.6rem;
+    padding: 1.6rem;
+    background-color: #fee9e8;
+    color: #8e1f0b;
+    border-radius: var(--inputs-radius, 0);
+    font-size: var(--font-body-size);
+  }
+
+  /* Result container */
+  #tryon-result {
+    display: none;
+    margin-top: 3.2rem;
+  }
+
+  #tryon-image {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    border-radius: var(--blocks-radius);
+    border: var(--media-border-width, 0) solid rgba(var(--color-foreground), var(--media-border-opacity, 0));
+    box-shadow: var(--media-shadow-horizontal-offset, 0) var(--media-shadow-vertical-offset, 0) var(--media-shadow-blur-radius, 0) rgba(var(--color-shadow), var(--media-shadow-opacity, 0));
+  }
+
+  @media (max-width: 767.98px) {
+    #tryon-result {
+      margin-top: 2.4rem;
+    }
+    #tryon-image {
+      border-radius: var(--blocks-radius-mobile);
+    }
+  }
+
+  /* Refine toolbar */
+  #refine-toolbar {
+    display: none;
+    margin-top: 2.4rem;
+  }
+
+  #refine-input {
+    font-family: var(--font-body-family);
+    font-weight: var(--font-body-weight);
+    font-size: var(--font-body-size);
+    width: 100%;
+    color: rgb(var(--color-field-text));
+    background-color: rgb(var(--color-field));
+    border: var(--inputs-border-width, 1px) solid rgb(var(--color-border));
+    border-radius: var(--inputs-radius, 0);
+    padding: 0 1.6rem;
+    line-height: calc(var(--buttons-height) - var(--inputs-border-width, 1px) * 2);
+    outline: none;
+    transition: 0.3s all;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  #refine-input:focus,
+  #refine-input:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 0.1rem rgb(var(--color-foreground));
+  }
+
+  #refine-input::placeholder {
+    color: rgba(var(--color-field-text), 0.5);
+  }
+
+  .refine-actions {
+    display: flex;
+    gap: 1.2rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 1.2rem;
+  }
+
+  #refine-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    white-space: nowrap;
+    background: rgb(var(--color-secondary-button, var(--color-button)));
+    color: rgb(var(--color-secondary-button-text, var(--color-button-text)));
+    border: var(--buttons-border-width) solid rgb(var(--color-secondary-button-border, var(--color-border)));
+    border-radius: var(--buttons-radius, 0);
+    padding: 0 var(--buttons-padding, 4rem);
+    height: var(--buttons-height);
+    font-family: var(--font-button-family);
+    font-weight: var(--font-button-weight);
+    font-size: var(--font-body-size);
+    letter-spacing: var(--buttons-letter-spacing, 0);
+    text-transform: var(--buttons-transform, capitalize);
+    transition: 0.3s all;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  #refine-btn::after,
+  #refine-btn::before {
+    content: "";
+    z-index: -1;
+    transition: transform 0.3s cubic-bezier(0.75, 0, 0.125, 1);
+    position: absolute;
+    top: -5px;
+    bottom: -5px;
+    left: -5px;
+    right: -5px;
+    transform: translateX(-100%);
+  }
+
+  #refine-btn::after {
+    background-color: rgb(var(--color-button-hover-background));
+  }
+
+  #refine-btn:hover {
+    color: rgb(var(--color-button-hover-text));
+    border-color: rgb(var(--color-button-hover-background));
+    background-color: rgb(var(--color-button-hover-background));
+  }
+
+  #refine-btn:hover::after,
+  #refine-btn:hover::before {
+    transform: translate(0);
+  }
+
+  #refine-btn:hover::after {
+    transition-delay: 0.175s;
+  }
+
+  #refine-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  #refine-btn:focus-visible {
+    outline: 0.2rem solid rgb(var(--color-keyboard-focus));
+    outline-offset: 0.3rem;
+  }
+
+  @media (max-width: 767.98px) {
+    #refine-toolbar {
+      margin-top: 1.6rem;
+    }
+    #refine-input,
+    #refine-btn {
+      width: 100%;
+    }
+    .refine-actions {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+      gap: 1.2rem;
+    }
+  }
+</style>
+
+<div id="gemini-visualizer-app">
+  <h2>Generate In My Space</h2>
+
+  <div class="btn-wrap">
+    <button id="upload-btn" class="tryon-btn">Upload Photo</button>
+    <button id="camera-btn" class="tryon-btn">Open Camera</button>
+  </div>
+
+  <!-- Loading status message -->
+  <div id="loading-status"></div>
+
+  <!-- Hidden pickers -->
+  <input id="room-file" type="file" accept="image/*" style="display:none;" />
+  <input id="camera-file" type="file" accept="image/*" capture="environment" style="display:none;" />
+
+  <!-- Error -->
+  <div id="tryon-error" role="alert"></div>
+
+  <!-- Result -->
+  <div id="tryon-result">
+    <img id="tryon-image" alt="Generated room view" />
+  </div>
+
+  <!-- Refine -->
+  <div id="refine-toolbar">
+    <input id="refine-input" type="text" placeholder="e.g., Move the sofa to the left of the image instead of being on the right." />
+    <div class="refine-actions">
+      <button id="refine-btn">Refine</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { GoogleGenAI, Modality } from "https://aistudiocdn.com/@google/genai@^1.29.0";
+
+  // Elements
+  const uploadBtn = document.getElementById('upload-btn');
+  const cameraBtn = document.getElementById('camera-btn');
+  const uploadInput = document.getElementById('room-file');
+  const cameraInput = document.getElementById('camera-file');
+  const loadingStatus = document.getElementById('loading-status');
+  const errorBox = document.getElementById('tryon-error');
+  const resultBox = document.getElementById('tryon-result');
+  const resultImg = document.getElementById('tryon-image');
+  const refineToolbar = document.getElementById('refine-toolbar');
+  const refineInput = document.getElementById('refine-input');
+  const refineBtn = document.getElementById('refine-btn');
+
+  // Config from theme
+  const API_KEY = {{ settings.gemini_api_key | json }};
+  const PRODUCT_TITLE = {{ product.title | json }};
+
+  const PRODUCT_IMAGE_URLS = [
+    {% for image in product.images %}
+      {{ image | image_url: width: 2048 | json }}{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  ];
+
+  let ai;
+  if (API_KEY) ai = new GoogleGenAI({ apiKey: API_KEY });
+
+  let isLoading = false;
+  let currentGeneratedImageBase64 = null;
+
+  // Helpers
+  const showError = (msg) => { errorBox.textContent = msg; errorBox.style.display = 'block'; };
+  const hideError = () => { errorBox.style.display = 'none'; };
+  const setLoading = (loading, message) => {
+    isLoading = loading;
+    [uploadBtn, cameraBtn, refineBtn].forEach(b => b && (b.disabled = loading));
+
+    if (loading) {
+      loadingStatus.textContent = message;
+      loadingStatus.style.display = 'block';
+    } else {
+      loadingStatus.style.display = 'none';
+    }
+  };
+
+  const fileToGenerativePart = (file) => new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res({ inlineData: { data: r.result.split(',')[1], mimeType: file.type }});
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+
+  const urlToGenerativePart = async (url) => {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`Failed to fetch product image: ${resp.statusText}`);
+    const blob = await resp.blob();
+    const file = new File([blob], "product.webp", { type: blob.type });
+    return fileToGenerativePart(file);
+  };
+
+  const urlsToGenerativeParts = async (urls) => {
+    const parts = [];
+    for (const u of urls) {
+      try {
+        const p = await urlToGenerativePart(u);
+        parts.push(p);
+      } catch (e) {
+        console.warn('Skipping product image due to fetch error:', u, e);
+      }
+    }
+    if (!parts.length) throw new Error('No product images could be loaded.');
+    return parts;
+  };
+
+  const base64ToGenerativePart = (dataUrl) => {
+    const m = dataUrl.match(/^data:(.+);base64,(.+)$/);
+    if (!m) throw new Error("Invalid base64 data URL");
+    return { inlineData: { data: m[2], mimeType: m[1] } };
+  };
+
+  const CORE_RULES = `
+CRITICAL: You are performing MINIMAL furniture staging with MAXIMUM scene preservation.
+
+— Your ONLY Task —
+1. Identify if the room contains furniture matching "${PRODUCT_TITLE}".
+2. If YES: Replace ONLY that item with the product. If NO: Add the product to an appropriate location.
+3. DO NOTHING ELSE to the image.
+
+— Product Integrity (Do NOT alter the product) —
+- Use the product images exactly as shown: same color, texture, material, pattern, finish, hardware, and proportions.
+- Do NOT change, recolor, retexture, or modify the product in ANY way.
+- Do NOT add decorative items to the product (pillows, throws, plants, etc.).
+- Choose the product angle that best matches the room's perspective and lighting.
+- Scale appropriately and ensure proper floor/wall alignment with realistic shadows and occlusion.
+
+— STRICT Scene Preservation (THIS IS CRITICAL) —
+- The original room photo is your BASE. Your output must be 99% identical to the input.
+- DO NOT modify, enhance, beautify, or "improve" ANYTHING in the original scene.
+- PRESERVE EXACTLY AS-IS:
+  * All walls, floors, ceilings (exact colors, textures, imperfections, wear)
+  * All existing furniture, decor, and objects (positions, colors, styles, arrangements)
+  * All lighting conditions (direction, intensity, color temperature, shadows, highlights)
+  * All windows, doors, fixtures, outlets, baseboards, trim
+  * All plants, artwork, rugs, curtains, pillows, accessories
+  * All reflections, ambient occlusion, and environmental details
+  * Image quality, grain, exposure, white balance
+- If replacing furniture: Use the exact same footprint, orientation, and position.
+- If adding furniture: Place naturally without moving or altering existing items.
+- ONLY differences in output: (1) The product being added/replaced, (2) Natural shadows/occlusion from the product.
+
+— What You MUST NOT Do —
+- Do NOT "stage" or "style" the room.
+- Do NOT rearrange, remove, or add other furniture or decor.
+- Do NOT adjust lighting, color grading, or "enhance" the photo.
+- Do NOT change wall colors, floor textures, or any background elements.
+- Do NOT "clean up" or "improve" the composition.
+
+Output: ONE photorealistic image that is the original room + product only.
+`;
+
+  async function generateImage(file){
+    if (!ai) return showError("Gemini API Key is not configured in Theme Settings.");
+    hideError();
+    setLoading(true, 'Generating in your space...');
+    resultBox.style.display = 'none';
+
+    try {
+      const roomPart = await fileToGenerativePart(file);
+      const productParts = await urlsToGenerativeParts(PRODUCT_IMAGE_URLS);
+
+      const promptText = `You are given:
+1. A room photo (first image) - this is your base scene to preserve
+2. Multiple product images of "${PRODUCT_TITLE}" (subsequent images) - use these as reference
+
+Your task: Analyze if the room contains furniture matching "${PRODUCT_TITLE}". If present, replace it with the product. If absent, add the product naturally.
+
+${CORE_RULES}`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image',
+        contents: { parts: [roomPart, ...productParts, { text: promptText }] },
+        config: { responseModalities: [Modality.IMAGE] },
+      });
+
+      const parts = response?.candidates?.[0]?.content?.parts || [];
+      const imgPart = parts.find(p => p.inlineData);
+      if (!imgPart) throw new Error("No image was generated.");
+
+      currentGeneratedImageBase64 = `data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
+      resultImg.src = currentGeneratedImageBase64;
+      resultBox.style.display = 'block';
+      refineToolbar.style.display = 'block';
+    } catch(e){
+      console.error(e);
+      showError(e.message || 'Something went wrong.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function refineImage(){
+    const prompt = refineInput.value?.trim();
+    if (!prompt) return showError("Please enter a refinement instruction.");
+    if (!currentGeneratedImageBase64) return showError("Generate an image first.");
+
+    hideError();
+    setLoading(true, 'Refining your space...');
+
+    try {
+      const imagePart = base64ToGenerativePart(currentGeneratedImageBase64);
+
+      const refinePrompt = `You are refining a room visualization. The image shows a room with a product placed in it.
+
+CRITICAL RULES FOR REFINEMENT:
+${CORE_RULES}
+
+User's refinement request: "${prompt}"
+
+Apply ONLY the user's requested change to the product placement/position. Keep everything else in the scene absolutely unchanged. The room, lighting, other furniture, walls, floors, and all decor must remain identical.
+
+Return ONE updated image.`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash-image',
+        contents: { parts: [imagePart, { text: refinePrompt }] },
+        config: { responseModalities: [Modality.IMAGE] },
+      });
+
+      const parts = response?.candidates?.[0]?.content?.parts || [];
+      const imgPart = parts.find(p => p.inlineData);
+      if (!imgPart) throw new Error("Refine did not return an image.");
+
+      currentGeneratedImageBase64 = `data:${imgPart.inlineData.mimeType};base64,${imgPart.inlineData.data}`;
+      resultImg.src = currentGeneratedImageBase64;
+      refineInput.value = '';
+    } catch (e) {
+      console.error(e);
+      showError(e.message || 'Something went wrong while refining.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Events
+  uploadBtn.addEventListener('click', () => uploadInput.click());
+  cameraBtn.addEventListener('click', () => cameraInput.click());
+
+  uploadInput.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (file) generateImage(file);
+    e.target.value = '';
+  });
+  cameraInput.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (file) generateImage(file);
+    e.target.value = '';
+  });
+
+  refineBtn.addEventListener('click', refineImage);
+  refineInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); refineImage(); }
+  });
+</script>
